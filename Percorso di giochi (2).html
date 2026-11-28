@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Percorso di giochi</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--tx:#12263f;--mut:#5b6b80;--bd:#c9d4e3;--pri:#1d4ed8;--ok:#15803d;--bad:#c81e1e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1824;--card:#1a2636;--tx:#eef3fa;--mut:#a3b2c5;--bd:#34465c;--pri:#6b9cff;--ok:#22c55e;--bad:#ef4444;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1824;--card:#1a2636;--tx:#eef3fa;--mut:#a3b2c5;--bd:#34465c;--pri:#6b9cff;--ok:#22c55e;--bad:#ef4444;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:18px/1.4 "Trebuchet MS",Verdana,Arial,sans-serif;min-height:100%}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:var(--card);border-bottom:2px solid var(--bd)}
+h1{font-size:1.2rem;margin:0}
+button{font:inherit;cursor:pointer;border-radius:14px;border:3px solid var(--bd);background:var(--card);color:var(--tx);padding:10px 16px}
+button:focus-visible,input:focus-visible,iframe:focus-visible{outline:4px solid #f59e0b;outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:2px solid var(--bd);border-radius:18px;padding:20px}
+label{display:block;font-weight:bold;margin:14px 0 4px}
+input[type=text],input[type=number]{width:100%;font:inherit;padding:12px;border:3px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx)}
+input[type=number]{width:90px}
+.big{width:100%;min-height:84px;font-size:2.2rem;font-weight:900;letter-spacing:.04em;border:6px solid #000;color:#fff;border-radius:20px}
+.go{background:#15803d}.stop{background:#d90f0f}.pri{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:bold}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tab{flex:1;font-weight:bold;font-size:1.1rem}
+.tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.tab.done{border-color:var(--ok)}
+.tab[aria-disabled=true]{opacity:.55}
+#fbox{background:#fff;border:3px solid var(--bd);border-radius:14px;overflow:hidden;margin-bottom:12px}
+#fbox iframe{display:block}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;min-height:44px;flex-wrap:wrap}
+.timer{font-size:1.6rem;font-weight:bold;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--bad)}
+.msg{color:var(--mut);font-size:.95rem;margin:6px 0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.ov[hidden],[hidden]{display:none!important}
+.box{background:var(--card);border-radius:20px;padding:22px;max-width:520px;width:100%;max-height:90vh;overflow:auto;text-align:center}
+.yn{display:flex;gap:12px;margin-top:16px}.yn button{flex:1;min-height:80px;font-size:2rem;font-weight:900;color:#fff;border:5px solid #000}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);text-align:left;flex-wrap:wrap}
+.row input[type=checkbox]{width:26px;height:26px}
+.t{text-align:left}
+.end{text-align:center}
+.end h2{font-size:2.2rem;margin:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧩 Percorso di giochi</h1>
+  <button id="btnDoc" type="button">🔑 Area docente</button>
+</header>
+<main class="wrap">
+
+<section id="sForm" class="card">
+  <h2 style="margin-top:0">Ciao! Scrivi i tuoi dati</h2>
+  <label for="nome">Nome</label><input id="nome" type="text" autocomplete="off">
+  <label for="cognome">Cognome</label><input id="cognome" type="text" autocomplete="off">
+  <label for="classe">Classe</label><input id="classe" type="text" autocomplete="off">
+  <p class="msg" id="dataOggi"></p>
+  <p id="errForm" class="msg" style="color:var(--bad)" role="alert"></p>
+  <button id="btnStart" class="big go" type="button">INIZIA ▶</button>
+</section>
+
+<section id="sGame" hidden>
+  <div class="tabs" id="tabs"></div>
+  <div class="bar"><span id="who" class="msg"></span><span id="timer" class="timer"></span></div>
+  <div id="fbox"></div>
+  <p class="msg"><button id="btnRetry" type="button">↻ Ricomincia il gioco</button></p>
+  <button id="btnNext" class="big go" type="button">AVANTI →</button>
+</section>
+
+<section id="sEnd" class="card end" hidden>
+  <h2>⭐ Bravo! Hai finito! ⭐</h2>
+  <p>Scarica il tuo report in PDF e consegnalo all’insegnante.</p>
+  <button id="btnPdf" class="big pri" type="button" style="color:#fff">📄 SCARICA PDF</button>
+  <p></p>
+  <button id="btnAgain" type="button" style="min-height:64px;font-size:1.3rem">🔁 Gioca ancora</button>
+</section>
+</main>
+
+<div id="ovConf" class="ov" hidden><div class="box">
+  <h2 style="margin-top:0">Hai finito le 4 coppie?</h2>
+  <div class="yn"><button id="yes" class="go" type="button">SÌ</button><button id="no" class="stop" type="button">NO</button></div>
+</div></div>
+
+<div id="ovMsg" class="ov" hidden><div class="box"><h2 id="msgT" style="margin-top:0"></h2><p id="msgB"></p><button id="msgOk" class="pri" type="button" style="min-height:56px;font-size:1.3rem">OK</button></div></div>
+
+<div id="ovPw" class="ov" hidden><div class="box">
+  <h2 style="margin-top:0">Area docente</h2>
+  <label for="pw" class="t">Password</label><input id="pw" type="text" autocomplete="off" style="-webkit-text-security:disc">
+  <p id="pwErr" class="msg" style="color:var(--bad)" role="alert"></p>
+  <div class="yn" style="margin-top:8px"><button id="pwOk" class="pri" type="button" style="min-height:56px;font-size:1.2rem">Entra</button><button id="pwNo" type="button" style="min-height:56px;font-size:1.2rem">Annulla</button></div>
+</div></div>
+
+<div id="ovDoc" class="ov" hidden><div class="box t">
+  <h2 style="margin-top:0">⚙️ Impostazioni docente</h2>
+  <div class="row"><span><b>Accesso libero alle schede</b><br><span class="msg">Senza obbligo di svolgere la precedente</span></span><input type="checkbox" id="optFree" aria-label="Accesso libero"></div>
+  <div class="row"><span><b>Chiedi conferma SÌ/NO</b></span><input type="checkbox" id="optConf" aria-label="Conferma"></div>
+  <div id="exSet"></div>
+  <p class="msg">Il cronometro misura il tempo. Il timer limite, se scade, chiude l’esercizio e passa al successivo.</p>
+  <button id="btnRep" class="pri" type="button" style="width:100%;margin-top:6px">📄 Report PDF di tutte le sessioni</button>
+  <button id="btnClr" type="button" style="width:100%;margin-top:8px">🗑 Cancella i dati salvati</button>
+  <button id="docOut" type="button" style="width:100%;margin-top:8px">Chiudi</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+/* Codici di incorporamento LearningApps (identici a quelli forniti) */
+var APPS=[
+ {n:"Gioco 1",html:'<iframe src="https://learningapps.org/watch?v=px0i2jpv526" style="border:0px;width:100%;height:500px" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>'},
+ {n:"Gioco 2",html:'<iframe src="https://learningapps.org/watch?v=pzrwrmi1k26" style="border:0px;width:100%;height:500px" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>'},
+ {n:"Gioco 3",html:'<iframe src="https://learningapps.org/watch?v=puh7bz5sc26" style="border:0px;width:100%;height:500px" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>'}
+];
+var PWD="doc2026";
+var $=function(i){return document.getElementById(i)};
+function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var cfg=ld("lp2_cfg",null)||{free:false,conf:true,ex:APPS.map(function(){return{chrono:false,lim:false,min:5}})};
+var all=ld("lp2_sessions",[]);
+var stu=null,cur=null,idx=0,tick=null,t0=0,unsaved=false,downloaded=false;
+function pad(n){return(n<10?"0":"")+n}
+function fmt(ms){var s=Math.round(ms/1000);return pad(Math.floor(s/60))+":"+pad(s%60)}
+function today(){return new Date().toLocaleDateString("it-IT")}
+$("dataOggi").textContent="Data: "+today();
+
+function msg(t,b,cb){$("msgT").textContent=t;$("msgB").textContent=b||"";$("ovMsg").hidden=false;$("msgOk").onclick=function(){$("ovMsg").hidden=true;if(cb)cb()};$("msgOk").focus()}
+function show(id){["sForm","sGame","sEnd"].forEach(function(s){$(s).hidden=(s!==id)})}
+
+$("btnStart").onclick=function(){
+  var n=$("nome").value.trim(),c=$("cognome").value.trim(),k=$("classe").value.trim();
+  if(!n||!c||!k){$("errForm").textContent="Scrivi nome, cognome e classe.";return}
+  $("errForm").textContent="";stu={nome:n,cognome:c,classe:k};newSession();
+};
+function newSession(){
+  cur={id:Date.now(),stu:stu,data:today(),ora:new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}),
+    ex:APPS.map(function(){return{st:"todo",att:0,ms:null}})};
+  all.push(cur);sv("lp2_sessions",all);unsaved=true;downloaded=false;
+  $("who").textContent=stu.nome+" "+stu.cognome+" – "+stu.classe;
+  show("sGame");openEx(0);
+}
+function unlocked(i){
+  if(cfg.free||i===0)return true;
+  var p=cur.ex[i-1].st;return p==="done"||p==="timeout";
+}
+function drawTabs(){
+  var t=$("tabs");t.innerHTML="";
+  APPS.forEach(function(a,i){
+    var b=document.createElement("button");b.type="button";b.className="tab"+(i===idx?" on":"")+(cur.ex[i].st==="done"?" done":"");
+    var ok=unlocked(i);b.setAttribute("aria-disabled",ok?"false":"true");
+    b.textContent=(ok?"":"🔒 ")+(i+1)+(cur.ex[i].st==="done"?" ✓":"");
+    b.onclick=function(){ok?openEx(i):msg("Scheda bloccata","Prima finisci il gioco "+i+".")};
+    t.appendChild(b);
+  });
+}
+function load(){$("fbox").innerHTML=APPS[idx].html}
+function openEx(i){
+  stopTimer();idx=i;var e=cur.ex[i];if(e.st!=="done"&&e.st!=="timeout"){e.att=e.att||1}
+  load();
+  var last=i===APPS.length-1;
+  $("btnNext").textContent=last?"FINE ■":"AVANTI →";
+  $("btnNext").className="big "+(last?"stop":"go");
+  drawTabs();sv("lp2_sessions",all);startTimer();
+}
+
+function startTimer(){
+  var s=cfg.ex[idx],e=cur.ex[idx];$("timer").textContent="";$("timer").className="timer";
+  if(e.st==="done"||e.st==="timeout"||!(s.chrono||s.lim))return;
+  t0=Date.now();
+  tick=setInterval(function(){
+    var el=Date.now()-t0,lim=s.lim?s.min*60000:0;
+    if(lim){var r=Math.max(0,lim-el);$("timer").textContent="⏳ "+fmt(r);$("timer").className="timer"+(r<30000?" low":"");
+      if(r<=0){finish("timeout")}}
+    else $("timer").textContent="⏱ "+fmt(el);
+  },250);
+}
+function stopTimer(){if(tick){clearInterval(tick);tick=null}}
+
+$("btnRetry").onclick=function(){var e=cur.ex[idx];e.att=(e.att||1)+1;load();stopTimer();startTimer();sv("lp2_sessions",all)};
+$("btnNext").onclick=function(){
+  var e=cur.ex[idx];
+  if(e.st==="done"||e.st==="timeout"){advance();return}
+  if(cfg.conf){$("ovConf").hidden=false;$("yes").focus()}else finish("done");
+};
+$("no").onclick=function(){$("ovConf").hidden=true};
+$("yes").onclick=function(){$("ovConf").hidden=true;finish("done")};
+function finish(st){
+  var s=cfg.ex[idx],e=cur.ex[idx];
+  if(s.chrono||s.lim){e.ms=Date.now()-t0}
+  stopTimer();e.st=st;sv("lp2_sessions",all);
+  if(st==="timeout"){$("ovConf").hidden=true;msg("Tempo finito!","Passiamo al gioco successivo.",advance)}else advance();
+}
+function advance(){
+  if(idx<APPS.length-1)openEx(idx+1);
+  else{stopTimer();show("sEnd");$("fbox").innerHTML=""}
+}
+$("btnAgain").onclick=function(){newSession()};
+
+function stato(s){return s==="done"?"Completato":s==="timeout"?"Tempo scaduto":"Non svolto"}
+function makePdf(sessions,title){
+  var J=window.jspdf;if(!J){msg("Errore","Libreria PDF non caricata.");return null}
+  var d=new J.jsPDF(),y=18;
+  function ln(t,sz,b){if(y>280){d.addPage();y=18}d.setFont("helvetica",b?"bold":"normal");d.setFontSize(sz||11);d.text(String(t),14,y);y+=(sz||11)*0.55+2}
+  ln(title,16,true);y+=2;
+  if(!sessions.length)ln("Nessuna sessione registrata.");
+  sessions.forEach(function(s,n){
+    y+=3;ln("Sessione "+(n+1)+" - "+s.stu.cognome+" "+s.stu.nome+" - Classe "+s.stu.classe,12,true);
+    ln("Data: "+s.data+"  ore "+s.ora);
+    s.ex.forEach(function(e,i){
+      ln("  "+APPS[i].n+": "+stato(e.st)+" | Tentativi: "+(e.att||0)+" | Tempo: "+(e.ms!=null?fmt(e.ms):"non misurato"));
+    });
+  });
+  return d;
+}
+function save(d,name){
+  if(!d)return Promise.resolve(false);
+  var blob=d.output("blob");
+  if(!window.claude||!window.claude.use){try{d.save(name)}catch(e){}return Promise.resolve(true)}
+  return window.claude.use("downloads").then(function(dl){
+    if(!dl){try{d.save(name)}catch(e){}return true}
+    return dl.save({filename:name,data:blob}).then(function(){return true},function(){return false});
+  }).catch(function(){return false});
+}
+function studentReport(){
+  var mine=all.filter(function(s){return stu&&s.stu.nome===stu.nome&&s.stu.cognome===stu.cognome&&s.stu.classe===stu.classe});
+  var nm=(stu.cognome+"_"+stu.nome).replace(/\s+/g,"_");
+  return save(makePdf(mine,"Report di "+stu.nome+" "+stu.cognome+" - "+stu.classe),"report_"+nm+".pdf").then(function(ok){if(ok){downloaded=true;unsaved=false}return ok});
+}
+$("btnPdf").onclick=function(){studentReport()};
+
+window.addEventListener("beforeunload",function(ev){
+  if(stu&&unsaved&&!downloaded){ev.preventDefault();ev.returnValue="Vuoi uscire? Salva prima il report PDF.";return ev.returnValue}
+});
+
+$("btnDoc").onclick=function(){$("pw").value="";$("pwErr").textContent="";$("ovPw").hidden=false;$("pw").focus()};
+$("pwNo").onclick=function(){$("ovPw").hidden=true};
+$("pwOk").onclick=function(){
+  if($("pw").value!==PWD){$("pwErr").textContent="Password errata.";return}
+  $("ovPw").hidden=true;drawDoc();$("ovDoc").hidden=false;
+};
+$("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("pwOk").click()});
+function drawDoc(){
+  $("optFree").checked=cfg.free;$("optConf").checked=cfg.conf;
+  var h="";
+  APPS.forEach(function(a,i){var s=cfg.ex[i];
+    h+='<div class="row"><b>'+a.n+'</b><span><label style="display:inline;font-weight:normal"><input type="checkbox" data-i="'+i+'" data-k="chrono"'+(s.chrono?" checked":"")+'> Cronometro</label></span>'
+     +'<span><label style="display:inline;font-weight:normal"><input type="checkbox" data-i="'+i+'" data-k="lim"'+(s.lim?" checked":"")+'> Timer limite</label> '
+     +'<input type="number" min="1" max="120" value="'+s.min+'" data-i="'+i+'" data-k="min" aria-label="Minuti"> min</span></div>';
+  });
+  $("exSet").innerHTML=h;
+}
+$("ovDoc").addEventListener("change",function(e){
+  var t=e.target;
+  if(t.id==="optFree")cfg.free=t.checked;
+  else if(t.id==="optConf")cfg.conf=t.checked;
+  else if(t.dataset.k){var s=cfg.ex[+t.dataset.i];
+    if(t.dataset.k==="min")s.min=Math.max(1,Math.min(120,parseInt(t.value,10)||1));else s[t.dataset.k]=t.checked}
+  sv("lp2_cfg",cfg);
+  if(cur&&!$("sGame").hidden)drawTabs();
+});
+$("docOut").onclick=function(){
+  $("ovDoc").hidden=true;
+  if(cur&&!$("sGame").hidden){var e=cur.ex[idx];if(!tick&&e.st!=="done"&&e.st!=="timeout")startTimer();drawTabs()}
+};
+$("btnRep").onclick=function(){save(makePdf(all,"Report docente - tutte le sessioni ("+today()+")"),"report_docente.pdf")};
+$("btnClr").onclick=function(){if(confirm("Cancellare tutte le sessioni salvate su questo dispositivo?")){all=cur?[cur]:[];sv("lp2_sessions",all)}};
+})();
+</script>
+</body>
+</html>
