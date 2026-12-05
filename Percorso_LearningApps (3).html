@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Percorso di esercizi</title>
+<style>
+:root{--ink:#1f2a37;--paper:#f7f5ef;--card:#fff;--line:#d8d3c4;--acc:#0f766e;--warn:#b45309;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Verdana,sans-serif;background:var(--paper);color:var(--ink)}
+h1,h2{font-family:Georgia,serif;margin:0 0 8px}
+.wrap{max-width:960px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:14px}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input[type=text],input[type=number],input[type=password]{width:100%;padding:9px;font:inherit;border:1px solid var(--line);border-radius:8px}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px;background:var(--acc);color:#fff;cursor:pointer}
+button.sec{background:#e9e5d6;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.hidden{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tab{background:#e9e5d6;color:var(--ink);padding:10px 14px}
+.tab.on{background:var(--acc);color:#fff}
+.tab.done{border:2px solid var(--acc)}
+.bar{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:15px}
+.bar b{font-size:20px}
+.frame{position:relative;margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.frame iframe{width:100%;height:520px;border:0;display:none}
+.frame iframe.on{display:block}
+.ov{position:absolute;inset:0;background:rgba(31,42,55,.92);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:18px}
+.ok{color:var(--acc);font-weight:700}.ko{color:var(--bad);font-weight:700}
+.msg{font-size:14px;min-height:18px;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.ex{border:1px solid var(--line);border-radius:10px;padding:10px}
+#log{font:12px monospace;max-height:140px;overflow:auto;background:#f0ede2;padding:8px;border-radius:8px;white-space:pre-wrap}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);overflow:auto;padding:16px}
+#modal .card{max-width:760px;margin:20px auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="start">
+ <h1>Percorso di esercizi</h1>
+ <p>Risolvi ogni gioco correttamente per passare al successivo.</p>
+ <div class="card">
+  <h2>I tuoi dati</h2>
+  <label for="nome">Nome</label><input type="text" id="nome" autocomplete="off">
+  <label for="cognome">Cognome</label><input type="text" id="cognome" autocomplete="off">
+  <label for="classe">Classe</label><input type="text" id="classe" placeholder="es. 3A" autocomplete="off">
+  <label>Data</label><div id="data"></div>
+  <p class="msg ko" id="errStart"></p>
+  <button id="bInizia">Inizia</button>
+ </div>
+ <p><button class="sec" id="bDoc1">Area docenti</button></p>
+</section>
+
+<section id="play" class="hidden">
+ <div class="top">
+  <div><h1 id="chi">Esercizi</h1><span id="sessione"></span></div>
+  <div><button class="sec" id="bRep">Scarica report (PDF)</button> <button class="sec" id="bDoc2">Area docenti</button></div>
+ </div>
+ <div class="tabs" id="tabs"></div>
+ <div class="card">
+  <div class="bar">
+   <span id="bTit"></span>
+   <span id="bTimer">Tempo: <b id="vTempo">00:00</b></span>
+   <span id="bLim"></span>
+   <span>Tentativi: <b id="vTent">0</b></span>
+   <span id="vEsito"></span>
+  </div>
+  <div class="frame" id="frame"><div class="ov hidden" id="ovScad">Tempo scaduto. Puoi passare all'esercizio successivo.</div></div>
+  <div class="bar"><button id="bNext">Vai al prossimo esercizio</button><span class="msg" id="hintNext"></span></div>
+ </div>
+ <div class="card hidden" id="fine">
+  <h2>Percorso concluso</h2>
+  <p>Scarica il report, poi puoi rigiocare se vuoi: le sessioni vengono tutte registrate.</p>
+  <button id="bRep2">Scarica report (PDF)</button> <button class="sec" id="bRigioca">Rigioca</button>
+ </div>
+</section>
+</div>
+
+<div id="modal" class="hidden"><div class="card">
+ <div class="top"><h2>Area docenti</h2><button class="sec" id="bChiudi">Chiudi</button></div>
+ <div id="pinBox">
+  <label for="pin">PIN docente</label><input type="password" id="pin">
+  <p class="msg ko" id="errPin"></p><button id="bPin">Entra</button>
+ </div>
+ <div id="setBox" class="hidden">
+  <label><input type="checkbox" id="free"> Accesso libero: gli esercizi si aprono senza risolvere i precedenti</label>
+  <div class="grid" id="exSet"></div>
+  <p><button id="bRep3">Report (PDF)</button></p>
+  <label>Messaggi ricevuti da LearningApps (utile per verificare)</label><div id="log"></div>
+ </div>
+</div></div>
+
+<script>
+const IDS=['px0i2jpv526','pzrwrmi1k26','puh7bz5sc26'];
+const $=id=>document.getElementById(id);
+const KEY='percorso_cfg_v2';
+let cfg={free:false,pin:'doc2026',ex:IDS.map((_,i)=>({titolo:'Esercizio '+(i+1),showTimer:true,limit:0}))};
+try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&c.ex&&c.ex.length===3)cfg=c;cfg.pin='doc2026'}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
+let S={st:null,ses:[],cur:null,idx:0,dirty:false,last:0};
+const fmt=s=>{s=Math.round(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const oggi=()=>new Date().toLocaleDateString('it-IT');
+$('data').textContent=oggi();
+
+/* iframe */
+const frames=IDS.map((id,i)=>{const f=document.createElement('iframe');f.title='Esercizio '+(i+1);f.allowFullscreen=true;$('frame').insertBefore(f,$('ovScad'));return f});
+
+function nuovaSessione(){
+ const s={n:S.ses.length+1,inizio:new Date(),es:IDS.map(()=>({att:0,t:0,esito:'',aperto:false}))};
+ S.ses.push(s);S.cur=s;S.idx=0;frames.forEach(f=>f.removeAttribute('src'));apri(0);
+}
+const done=e=>e.esito!=='';
+const sbloccato=i=>cfg.free||i===0||done(S.cur.es[i-1]);
+function apri(i){
+ if(!sbloccato(i))return;
+ S.idx=i;const e=S.cur.es[i];
+ if(!e.aperto){e.aperto=true;S.dirty=true;frames[i].src='https://learningapps.org/watch?v='+IDS[i]}
+ render();
+}
+function render(){
+ const es=S.cur.es,e=es[S.idx],c=cfg.ex[S.idx];
+ $('tabs').innerHTML='';
+ es.forEach((x,i)=>{const b=document.createElement('button');
+  b.className='tab'+(i===S.idx?' on':'')+(done(x)?' done':'');
+  b.textContent=(sbloccato(i)?'':'🔒 ')+cfg.ex[i].titolo+(x.esito==='risolto'?' ✓':x.esito==='scaduto'?' ⏱':'');
+  b.disabled=!sbloccato(i);b.onclick=()=>apri(i);$('tabs').appendChild(b)});
+ frames.forEach((f,i)=>f.classList.toggle('on',i===S.idx));
+ $('bTit').innerHTML='<b>'+esc(c.titolo)+'</b>';
+ $('bTimer').classList.toggle('hidden',!c.showTimer);
+ $('bLim').textContent=c.limit>0?'Limite: '+fmt(c.limit):'';
+ $('vTempo').textContent=fmt(e.t);$('vTent').textContent=e.att;
+ $('vEsito').innerHTML=e.esito==='risolto'?'<span class="ok">Risolto ✓</span>':e.esito==='scaduto'?'<span class="ko">Tempo scaduto</span>':'';
+ $('ovScad').classList.toggle('hidden',e.esito!=='scaduto');
+ const ultimo=S.idx===IDS.length-1;
+ $('bNext').classList.toggle('hidden',ultimo);
+ $('bNext').disabled=ultimo||!sbloccato(S.idx+1);
+ $('hintNext').textContent=(!ultimo&&!sbloccato(S.idx+1))?'Risolvi questo gioco per sbloccare il prossimo.':'';
+ $('fine').classList.toggle('hidden',!es.every(done));
+ $('sessione').textContent='Sessione '+S.cur.n;
+}
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+$('bNext').onclick=()=>apri(S.idx+1);
+
+/* timer: conta solo mentre l'esercizio è aperto e non concluso */
+S.last=Date.now();
+setInterval(()=>{
+ const now=Date.now(),dt=(now-S.last)/1000;S.last=now;
+ if(!S.cur||$('play').classList.contains('hidden'))return;
+ const e=S.cur.es[S.idx];if(done(e)||!e.aperto||document.hidden)return;
+ e.t+=dt;const lim=cfg.ex[S.idx].limit;
+ if(lim>0&&e.t>=lim){e.t=lim;e.esito='scaduto';S.dirty=true;render();return}
+ $('vTempo').textContent=fmt(e.t);
+},250);
+
+/* messaggi LearningApps */
+window.addEventListener('message',ev=>{
+ let d=ev.data;if(typeof d!=='string'){try{d=JSON.stringify(d)}catch(x){d=String(d)}}
+ const log=$('log');log.textContent=(new Date().toLocaleTimeString('it-IT')+' '+ev.origin+' '+d.slice(0,120)+'\n'+log.textContent).slice(0,3000);
+ if(!S.cur||!/^https:\/\/([a-z0-9-]+\.)*learningapps\.org$/.test(ev.origin))return;
+ const i=S.idx;
+ const e=S.cur.es[i];if(done(e))return;
+ const m=d.match(/(AppSolved|AppChecked)\|/);if(!m)return;
+ if(m[1]==='AppChecked'){e.att++;S.dirty=true}
+ else{if(e.att===0)e.att=1;e.esito='risolto';S.dirty=true}
+ render();
+});
+
+/* avvio */
+$('bInizia').onclick=()=>{
+ const n=$('nome').value.trim(),c=$('cognome').value.trim(),k=$('classe').value.trim();
+ if(!n||!c||!k){$('errStart').textContent='Compila nome, cognome e classe.';return}
+ S.st={nome:n,cognome:c,classe:k};
+ $('chi').textContent=n+' '+c+' – '+k;
+ $('start').classList.add('hidden');$('play').classList.remove('hidden');
+ nuovaSessione();
+};
+$('bRigioca').onclick=()=>{nuovaSessione()};
+
+/* docenti */
+const apriDoc=()=>{$('modal').classList.remove('hidden');$('pin').value='';$('errPin').textContent=''};
+$('bDoc1').onclick=apriDoc;$('bDoc2').onclick=apriDoc;
+$('bChiudi').onclick=()=>{$('modal').classList.add('hidden');$('pinBox').classList.remove('hidden');$('setBox').classList.add('hidden');if(S.cur)render()};
+$('bPin').onclick=()=>{
+ if($('pin').value!==cfg.pin){$('errPin').textContent='PIN errato.';return}
+ $('pinBox').classList.add('hidden');$('setBox').classList.remove('hidden');
+ $('free').checked=cfg.free;
+ $('exSet').innerHTML=cfg.ex.map((c,i)=>'<div class="ex"><b>Esercizio '+(i+1)+'</b><label>Titolo</label><input type="text" data-i="'+i+'" data-k="titolo" value="'+esc(c.titolo)+'"><label><input type="checkbox" data-i="'+i+'" data-k="showTimer"'+(c.showTimer?' checked':'')+'> Mostra il timer all\'alunno</label><label>Tempo limite (secondi, 0 = nessuno)</label><input type="number" min="0" data-i="'+i+'" data-k="limit" value="'+c.limit+'"></div>').join('');
+};
+$('free').onchange=()=>{cfg.free=$('free').checked;saveCfg()};
+$('exSet').addEventListener('input',ev=>{
+ const t=ev.target,i=+t.dataset.i,k=t.dataset.k;if(!k)return;
+ cfg.ex[i][k]=k==='showTimer'?t.checked:k==='limit'?Math.max(0,+t.value||0):t.value;saveCfg();
+});
+
+/* PDF fatto a mano (nessuna libreria) */
+function pdf(righe){
+ const bin=s=>s.replace(/[\\()]/g,'\\$&').replace(/[^\x20-\xff]/g,'?');
+ const per=52,pagine=[];for(let i=0;i<righe.length;i+=per)pagine.push(righe.slice(i,i+per));
+ const obj=[];obj[1]='<< /Type /Catalog /Pages 2 0 R >>';
+ obj[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+ obj[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+ const kids=[];let n=5;
+ pagine.forEach(p=>{
+  let c='BT 50 800 Td 14 TL\n';
+  p.forEach(r=>{c+='/'+(r[1]?'F2':'F1')+' '+(r[1]?12:10)+' Tf ('+bin(r[0])+') Tj T*\n'});
+  c+='ET';
+  obj[n]='<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream';
+  obj[n+1]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents '+n+' 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>';
+  kids.push((n+1)+' 0 R');n+=2;
+ });
+ obj[2]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+kids.length+' >>';
+ let out='%PDF-1.4\n',off=[];
+ for(let i=1;i<obj.length;i++){off[i]=out.length;out+=i+' 0 obj\n'+obj[i]+'\nendobj\n'}
+ const x=out.length;out+='xref\n0 '+obj.length+'\n0000000000 65535 f \n';
+ for(let i=1;i<obj.length;i++)out+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+ out+='trailer\n<< /Size '+obj.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF';
+ return new Uint8Array([...out].map(ch=>ch.charCodeAt(0)&255));
+}
+function wrap(t,max){const o=[];while(t.length>max){let k=t.lastIndexOf(' ',max);if(k<1)k=max;o.push(t.slice(0,k));t=t.slice(k).trim()}o.push(t);return o}
+function report(){
+ if(!S.st){alert('Nessun alunno ha ancora iniziato.');return}
+ const R=[['Report esercizi',1],['',0],['Nome: '+S.st.nome,0],['Cognome: '+S.st.cognome,0],['Classe: '+S.st.classe,0],
+  ['Data: '+oggi(),0],['Accesso libero agli esercizi: '+(cfg.free?'si':'no'),0],['Sessioni di gioco: '+S.ses.length,0]];
+ S.ses.forEach(s=>{
+  R.push(['',0],['Sessione '+s.n+' - iniziata alle '+s.inizio.toLocaleTimeString('it-IT'),1]);
+  s.es.forEach((e,i)=>{
+   const c=cfg.ex[i],esito=e.esito==='risolto'?'risolto':e.esito==='scaduto'?'tempo scaduto':e.aperto?'non completato':'non aperto';
+   wrap(c.titolo+': '+esito+' | tentativi: '+e.att+' | tempo: '+fmt(e.t)+(c.limit>0?' (limite '+fmt(c.limit)+')':''),95).forEach(l=>R.push([l,0]));
+  });
+ });
+ const b=new Blob([pdf(R)],{type:'application/pdf'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);
+ a.download='report-'+(S.st.cognome+'-'+S.st.nome).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.pdf';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ S.dirty=false;
+}
+['bRep','bRep2','bRep3'].forEach(id=>$(id).onclick=report);
+
+/* avviso alla chiusura */
+window.addEventListener('beforeunload',e=>{if(S.dirty){e.preventDefault();e.returnValue=''}});
+</script>
+</body>
+</html>
