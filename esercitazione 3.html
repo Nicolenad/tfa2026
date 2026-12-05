@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treno della digitazione</title>
+<style>
+:root{--sky:#bfe6f5;--grass:#5aa05a;--rail:#6b4f3a;--ink:#26323a;--red:#d9483b;--paper:#fffdf6;--line:#d9d2bd}
+*{box-sizing:border-box}
+body{margin:0;font-family:Verdana,Tahoma,sans-serif;color:var(--ink);background:var(--sky);min-height:100vh}
+h1{margin:0 0 4px;font-size:30px}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+label{display:block;font-weight:bold;margin:10px 0 4px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:9px;font:inherit;border:2px solid var(--line);border-radius:8px;background:#fff}
+textarea{min-height:120px;resize:vertical}
+input[type=range]{width:100%}
+button{font:inherit;font-weight:bold;border:0;border-radius:10px;padding:10px 16px;background:var(--red);color:#fff;cursor:pointer}
+button.sec{background:#e6e0cc;color:var(--ink)}
+button:hover{filter:brightness(1.07)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1d6fb8;outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.hint{font-size:13px;opacity:.75;margin:4px 0 0}
+.msg{font-size:14px;margin-top:6px;min-height:18px}
+.big{font-size:20px;padding:14px 28px}
+.hidden{display:none}
+/* gioco */
+.hud{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:18px;font-weight:bold}
+.hud span b{font-size:24px}
+#stage{position:relative;height:340px;margin-top:12px;border-radius:14px;overflow:hidden;background:linear-gradient(var(--sky) 0 62%,var(--grass) 62%);border:2px solid var(--line)}
+#hill{position:absolute;left:-5%;right:-5%;bottom:38%;height:90px;background:#79b878;border-radius:50% 50% 0 0}
+#track{position:absolute;left:0;right:0;bottom:70px;height:10px;background:var(--rail)}
+#track::after{content:"";position:absolute;left:0;right:0;top:10px;height:14px;background:repeating-linear-gradient(90deg,var(--rail) 0 10px,transparent 10px 34px)}
+.car{position:absolute;left:0;bottom:80px;height:96px;display:flex;align-items:center;justify-content:center;border-radius:12px 12px 6px 6px;border:4px solid var(--ink);font-size:30px;font-weight:bold;letter-spacing:2px;will-change:transform;white-space:pre}
+.car::before,.car::after{content:"";position:absolute;bottom:-18px;width:24px;height:24px;border-radius:50%;background:var(--ink);border:4px solid #888}
+.car::before{left:16%}.car::after{right:16%}
+.car.eng{font-size:70px;background:transparent;border:0;letter-spacing:0}
+.car.eng::before,.car.eng::after{display:none}
+.car.eng span{display:inline-block}
+.car .d{color:#fff;text-shadow:0 0 0 #000}
+.car .t{color:#fff;opacity:1}
+.car.act{box-shadow:0 0 0 6px #fff,0 0 0 10px #1d6fb8}
+.car.act .n{color:var(--ink);background:#fff;border-radius:4px}
+.car .d{opacity:.45;color:#26323a}
+.car.ok{background:#4caf50!important}
+.car.shake{animation:sh .18s}
+@keyframes sh{25%{translate:-6px}75%{translate:6px}}
+.car.ok::after{content:"⭐";background:none;border:0;width:auto;height:auto;right:6px;top:-20px;bottom:auto;font-size:24px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:26px}
+@media(prefers-reduced-motion:reduce){.car.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🚂 Treno della digitazione</h1>
+<p class="hint">Scrivi sulla tastiera ciò che c'è sul vagone evidenziato prima che il treno esca dallo schermo.</p>
+
+<!-- IMPOSTAZIONI -->
+<section id="setup">
+ <div class="grid">
+  <div class="card">
+   <strong>Gioco</strong>
+   <label for="nome">Nome dell'alunno</label>
+   <input type="text" id="nome" placeholder="es. Marco">
+   <label for="modo">Cosa devono scrivere?</label>
+   <select id="modo">
+    <option value="lettere">Lettere singole</option>
+    <option value="bisillabe">Parole bisillabe</option>
+    <option value="lunghe">Parole più lunghe</option>
+    <option value="frasi">Piccole frasi</option>
+   </select>
+   <label for="vel">Velocità del treno: <span id="velv">4</span></label>
+   <input type="range" id="vel" min="1" max="10" value="4">
+   <label for="tempo">Tempo di gioco (secondi)</label>
+   <input type="number" id="tempo" min="15" max="1800" step="15" value="60">
+   <label><input type="checkbox" id="maius"> Mostra tutto in MAIUSCOLO</label>
+  </div>
+  <div class="card">
+   <strong>Testo da file (facoltativo)</strong>
+   <p class="hint">Se non carichi nulla, il testo lo genera l'app in base al tipo di esercizio scelto a sinistra.</p>
+   <div class="row">
+    <button class="sec" id="bPdf">📄 Carica un file (PDF, TXT o JSON)</button>
+    <button class="sec hidden" id="bRimuovi">✖ Togli il file</button>
+   </div>
+   <input type="file" id="fPdf" accept=".pdf,.txt,.json,application/pdf,text/plain,application/json" class="hidden">
+   <div class="msg" id="msgTesto"></div>
+   <div id="optFile" class="hidden">
+    <label for="spezza">Come dividere il testo sui vagoni?</label>
+    <select id="spezza">
+     <option value="parole">Una parola per vagone</option>
+     <option value="frasi">Una frase / riga per vagone</option>
+    </select>
+    <p class="hint">I vagoni seguono l'ordine del testo caricato.</p>
+   </div>
+  </div>
+ </div>
+ <div class="row"><button class="big" id="bVia">▶ Fai partire il treno</button></div>
+ <div class="msg" id="msgVia"></div>
+</section>
+
+<!-- GIOCO -->
+<section id="game" class="hidden">
+ <div class="card">
+  <div class="hud">
+   <span>⏱ <b id="hTempo">0</b> s</span>
+   <span>✅ <b id="hOk">0</b></span>
+   <span>❌ <b id="hErr">0</b></span>
+   <button class="sec" id="bStop">Fermati</button>
+  </div>
+  <div id="stage"><div id="hill"></div><div id="track"></div></div>
+ </div>
+</section>
+
+<!-- RISULTATI -->
+<section id="res" class="hidden">
+ <div class="card">
+  <strong id="resTit">Risultati</strong>
+  <div class="stats" id="stats" style="margin-top:10px"></div>
+  <div class="row">
+   <button id="bScarica">💾 Scarica i risultati (JSON)</button>
+   <button class="sec" id="bAncora">Gioca ancora</button>
+   <button class="sec" id="bImp">Impostazioni</button>
+  </div>
+  <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Vagone</th><th>Esito</th><th>Errori</th><th>Secondi</th></tr></thead><tbody id="log"></tbody></table></div>
+ </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const LISTE={
+ lettere:'abcdefghilmnopqrstuvz'.split(''),
+ bisillabe:['casa','luna','pane','gatto','sole','mare','fiore','topo','cane','mela','latte','nave','rosa','libro','porta','notte','palla','bimbo','nonno','festa','lupo','treno','scuola','sedia'],
+ lunghe:['elefante','bicicletta','cioccolato','finestra','giraffa','ombrellone','margherita','pomodoro','telefono','farfalla','quaderno','lavagna','automobile','ciliegia','stazione','campanello'],
+ frasi:['il treno corre','ciao a tutti','la mamma cucina','il cane abbaia','che bel sole','mi piace la pizza','oggi splende il sole','il gatto dorme','viva la scuola','il nonno legge']
+};
+const COL=['#f2b630','#3f8fd6','#7b5cc4','#e8743b','#2fa38f'];
+let S=null,raf=0;
+
+$('vel').oninput=()=>$('velv').textContent=$('vel').value;
+
+/* ---- testo da file ---- */
+let CUSTOM=null,CNOME='';
+function msgT(t,err){const m=$('msgTesto');m.textContent=t;m.style.color=err?'#b3261e':'#1b6b2f'}
+function scarica(nome,obj){
+ const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const slug=s=>(s||'senza-nome').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'file';
+function mostraFile(){
+ const on=CUSTOM!==null;
+ $('bRimuovi').classList.toggle('hidden',!on);$('optFile').classList.toggle('hidden',!on);
+ $('modo').disabled=on;
+}
+$('bPdf').onclick=()=>$('fPdf').click();
+$('bRimuovi').onclick=()=>{CUSTOM=null;CNOME='';mostraFile();msgT('File tolto: il testo sarà generato dall\'app.')};
+$('fPdf').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  let testo='';
+  if(/\.json$/i.test(f.name)){
+   const j=JSON.parse(await f.text());
+   testo=typeof j.testo==='string'?j.testo:Array.isArray(j)?j.join(' '):Array.isArray(j.parole)?j.parole.join(' '):'';
+  }else if(/\.txt$/i.test(f.name)||f.type==='text/plain'){testo=await f.text()}
+  else{
+   if(typeof pdfjsLib==='undefined')throw new Error('Lettura PDF non disponibile (serve internet). Prova con un file TXT.');
+   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+   const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+   for(let p=1;p<=pdf.numPages;p++){
+    const c=await(await pdf.getPage(p)).getTextContent();
+    testo+=c.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('')+'\n';
+   }
+  }
+  testo=testo.replace(/[ \t]+/g,' ').trim();
+  if(!testo)throw new Error('Nessun testo trovato (forse il PDF è una scansione o il JSON non contiene un testo).');
+  CUSTOM=testo;CNOME=f.name;mostraFile();
+  msgT('Caricato: '+f.name+' ('+testo.split(/\s+/).length+' parole).');
+ }catch(x){msgT(x.message||'Impossibile leggere il file.',1)}
+ e.target.value='';
+};
+
+function pool(){
+ if(CUSTOM===null)return{items:LISTE[$('modo').value],ordine:false};
+ let it;
+ if($('spezza').value==='parole')it=CUSTOM.split(/\s+/).map(w=>w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'')).filter(Boolean);
+ else it=CUSTOM.split(/[.!?\n]+/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+ return{items:it,ordine:true};
+}
+
+/* ---- gioco ---- */
+$('bVia').onclick=()=>{
+ const p=pool();
+ if(!p.items.length){$('msgVia').textContent='Il file non contiene testo utilizzabile: togli il file o caricane un altro.';return}
+ $('msgVia').textContent='';
+ const stage=$('stage');stage.querySelectorAll('.car').forEach(c=>c.remove());
+ S={p,idx:0,last:-1,cars:[],tot:Math.max(15,+$('tempo').value||60),t:0,ok:0,err:0,keys:0,good:0,log:[],
+    vel:20+(+$('vel').value)*20,maius:$('maius').checked,nome:$('nome').value.trim(),modo:CUSTOM!==null?'file':$('modo').value,run:true,prev:0,n:0};
+ $('setup').classList.add('hidden');$('res').classList.add('hidden');$('game').classList.remove('hidden');
+ $('hTempo').textContent=S.tot;$('hOk').textContent=0;$('hErr').textContent=0;
+ spawn(true);S.prev=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+};
+function nextText(){
+ const it=S.p.items;let i;
+ if(S.p.ordine){i=S.idx++%it.length}
+ else{do{i=Math.floor(Math.random()*it.length)}while(it.length>1&&i===S.last);S.last=i}
+ return it[i];
+}
+function spawn(eng){
+ const el=document.createElement('div');el.className='car';
+ let w,text=null;
+ if(eng){el.classList.add('eng');el.innerHTML='<span>🚂</span>';w=110}
+ else{
+  text=nextText();const shown=S.maius?text.toUpperCase():text;
+  w=Math.max(110,shown.length*26+44);el.style.width=w+'px';el.style.background=COL[S.n++%COL.length];
+  el.innerHTML='<span class="n">'+[...shown].map(c=>'<span class="ch">'+(c===' '?'&nbsp;':c.replace(/</g,'&lt;'))+'</span>').join('')+'</span>';
+ }
+ const last=S.cars[S.cars.length-1];
+ const c={el,w,text,x:last?last.x-w-8:-w-8,pos:0,err:0,t0:null,done:false,eng,gone:false};
+ $('stage').appendChild(el);S.cars.push(c);return c;
+}
+function active(){
+ let a=null;for(const c of S.cars)if(!c.eng&&!c.done&&!c.gone&&(!a||c.x>a.x))a=c;return a;
+}
+function tick(now){
+ if(!S.run)return;
+ const dt=Math.min(.05,(now-S.prev)/1000);S.prev=now;S.t+=dt;
+ const W=$('stage').clientWidth;
+ for(const c of S.cars){c.x+=S.vel*dt;c.el.style.transform='translateX('+(W-c.x-c.w)+'px)';
+  if(!c.eng&&!c.done&&!c.gone&&c.x>W){c.gone=true;c.el.remove();S.log.push({vagone:c.text,esito:'perso',errori:c.err,secondi:null})}
+  else if(c.x>W+20&&!c.gone){c.gone=true;c.el.remove()}}
+ S.cars=S.cars.filter(c=>!c.gone||false);
+ const last=S.cars[S.cars.length-1];
+ if(!last||last.x>=0)spawn(false);
+ const a=active();S.cars.forEach(c=>c.el.classList.toggle('act',c===a));
+ const left=Math.max(0,Math.ceil(S.tot-S.t));$('hTempo').textContent=left;
+ if(S.t>=S.tot){fine();return}
+ raf=requestAnimationFrame(tick);
+}
+document.addEventListener('keydown',e=>{
+ if(!S||!S.run||e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;
+ e.preventDefault();
+ const a=active();if(!a)return;
+ if(a.t0===null)a.t0=S.t;
+ const exp=a.text[a.pos];
+ if(e.key.toLowerCase()===exp.toLowerCase()){
+  S.keys++;S.good++;
+  const ch=a.el.querySelectorAll('.ch')[a.pos];ch.classList.add('t');ch.style.color='#fff';ch.style.opacity=1;
+  a.pos++;
+  if(a.pos>=a.text.length){a.done=true;a.el.classList.add('ok');S.ok++;$('hOk').textContent=S.ok;
+   S.log.push({vagone:a.text,esito:'completato',errori:a.err,secondi:+(S.t-a.t0).toFixed(1)})}
+ }else{
+  S.keys++;S.err++;a.err++;$('hErr').textContent=S.err;
+  a.el.classList.remove('shake');void a.el.offsetWidth;a.el.classList.add('shake');
+ }
+});
+$('bStop').onclick=()=>{if(S&&S.run)fine()};
+function fine(){
+ S.run=false;cancelAnimationFrame(raf);
+ const min=Math.max(S.t,1)/60,acc=S.keys?Math.round(S.good/S.keys*100):0;
+ S.res={alunno:S.nome||'(senza nome)',data:new Date().toISOString(),
+  impostazioni:{tipo:S.modo,velocita:+$('vel').value,tempoSecondi:S.tot,fileTesto:CUSTOM!==null?CNOME:null},
+  risultati:{secondiGiocati:+S.t.toFixed(1),vagoniCompletati:S.ok,vagoniPersi:S.log.filter(l=>l.esito==='perso').length,errori:S.err,tastiPremuti:S.keys,precisionePercento:acc,paroleAlMinuto:+(S.good/5/min).toFixed(1)},
+  dettaglio:S.log};
+ const r=S.res.risultati;
+ $('resTit').textContent='Risultati di '+S.res.alunno;
+ $('stats').innerHTML=[['Completati',r.vagoniCompletati],['Persi',r.vagoniPersi],['Errori',r.errori],['Precisione',acc+'%'],['Parole/min',r.paroleAlMinuto]].map(x=>'<div class="stat"><b>'+x[1]+'</b>'+x[0]+'</div>').join('');
+ $('log').innerHTML=S.log.map(l=>'<tr><td>'+l.vagone.replace(/</g,'&lt;')+'</td><td>'+l.esito+'</td><td>'+l.errori+'</td><td>'+(l.secondi??'–')+'</td></tr>').join('')||'<tr><td colspan="4">Nessun vagone.</td></tr>';
+ $('game').classList.add('hidden');$('res').classList.remove('hidden');
+}
+$('bScarica').onclick=()=>scarica('risultati-'+slug(S.res.alunno)+'-'+S.res.data.slice(0,10)+'.json',S.res);
+$('bAncora').onclick=()=>{$('res').classList.add('hidden');$('bVia').click()};
+$('bImp').onclick=()=>{$('res').classList.add('hidden');$('setup').classList.remove('hidden')};
+</script>
+</body>
+</html>
